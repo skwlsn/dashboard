@@ -24,7 +24,7 @@ function doGet(e) {
   if (p.action === 'kalender') {
     const von = new Date(p.von + 'T00:00:00'), bis = new Date(p.bis + 'T23:59:59');
     const ev = [];
-    CalendarApp.getAllCalendars().filter(c => c.isMyCalendar()).forEach(c => c.getEvents(von, bis).forEach(x => ev.push({
+    CalendarApp.getAllCalendars().filter(c => c.isOwnedByMe()).forEach(c => c.getEvents(von, bis).forEach(x => ev.push({
       id: x.getId(), titel: x.getTitle(), start: x.getStartTime(), ende: x.getEndTime(), ganztags: x.isAllDayEvent(),
       farbe: x.getColor() || c.getColor(), kalender: c.getName(), beschreibung: x.getDescription(),
     })));
