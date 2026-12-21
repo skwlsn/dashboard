@@ -33,11 +33,16 @@ function doGet(e) {
   return out({ fehler: 'action' });
 }
 
-// POST (Content-Type text/plain, JSON-Body): {token, action:'add', tab, row:[...]}  |  {token, action:'delEvent', id}
+// POST (Content-Type text/plain, JSON-Body): {token, action:'add', tab, rows:[[...],...]}  |  {token, action:'delEvent', id}
+// Spalten als Text speichern, sonst macht Sheets aus "2026-12-21" ein Datum.
 function doPost(e) {
   const b = JSON.parse(e.postData.contents);
   if (!ok(b.token)) return out({ fehler: 'token' });
-  if (b.action === 'add' && TABS[b.tab]) { tab(b.tab).appendRow(b.row); return out({ ok: 1 }); }
+  if (b.action === 'add' && TABS[b.tab] && b.rows.length) {
+    const s = tab(b.tab);
+    s.getRange(s.getLastRow() + 1, 1, b.rows.length, TABS[b.tab].length).setNumberFormat('@').setValues(b.rows);
+    return out({ ok: 1 });
+  }
   if (b.action === 'delEvent') { CalendarApp.getEventById(b.id).deleteEvent(); return out({ ok: 1 }); }
   return out({ fehler: 'action' });
 }
