@@ -1,5 +1,5 @@
 """Baut work/vorschau.html: die echte App mit Beispieldaten, ohne Token und ohne Google."""
-import datetime as d, pathlib
+import datetime as d, pathlib, shutil
 root = pathlib.Path(__file__).parent.parent
 start = d.date.today() - d.timedelta(days=d.date.today().weekday() + 42)
 stub = """<script>{
@@ -17,3 +17,4 @@ html = (root/'index.html').read_text()
 assert html.count('<script>') == 1 and "START = '2026-12-21'" in html
 html = html.replace('<script>', stub).replace("START = '2026-12-21'", f"START = '{start}'")
 (root/'work/vorschau.html').write_text(html)
+shutil.copy(root/'foto.jpg', root/'work')
