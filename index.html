@@ -190,7 +190,6 @@
 // ---------- Konfiguration ----------
 const API = 'https://script.google.com/macros/s/AKfycbxc8Vvd0wy-Hla_xTgXqwfZVOfqbG5ObouF-5FG6dEF486l72EcUb6OqTV3tI1vVp4/exec';
 const START = '2026-12-21';          // Streak-Start (ein Montag)
-const NAME = 'Wilson';
 const GOAL = 6;
 const PLAN = {1:['Gym Upper Body'],2:['Boxtraining'],3:[],4:['Gym Chest & Back','Boxtraining'],5:['Gym Arms','Boxtraining'],6:[],0:[]};
 const DAYS = {
@@ -375,7 +374,7 @@ function pick(b, name, v, total) {
 
 // ---------- Startseite ----------
 function render() {
-  const now = new Date(), today = pd(ds(now)), mon = monday(today), h = now.getHours();
+  const now = new Date(), today = pd(ds(now)), mon = monday(today);
   const cnt = weekCount(mon);
   const days = [1,2,3,4,5,6,0].map((wd,i) => {
     const d = addD(mon,i), plan = PLAN[wd].length > 0, trained = D.einheiten.some(e => e.datum === ds(d)), rest = !trained && !plan && d < today;
@@ -387,7 +386,7 @@ function render() {
   const el = $('home');
   const first = !el.dataset.seen; el.dataset.seen = 1; el.classList.toggle('intro', first); if (first) busy = Date.now()+1800; // frische Daten starten den Auftritt nicht nochmal
   el.innerHTML = `
-  <div class="hi"><h1>${h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend'}, ${NAME}</h1><p class="mu">${now.toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'})}</p></div>
+  <div class="hi"><h1 style="font-size:min(44px,11vw);white-space:nowrap">Stay hydrated 💧</h1><p class="mu">${now.toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <section class="card" style="--n:1">
     <div class="streak"><div class="flame ${first ? 'ignite' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff6a2b"/><stop offset="1" stop-color="#ffc04d"/></linearGradient></defs><path class="f1" fill="url(#fl)" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/><g transform="translate(5.1 9.3) scale(.575)"><path class="f2" fill="#ffb03a" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></g><path class="f3" fill="#fff0b8" d="M12 15.6c1.5 1.4 2.3 2.4 2.3 3.6a2.3 2.3 0 0 1-4.6 0c0-1.2.9-2 2.3-3.6z"/></svg>${[[-22,0],[14,.08],[-8,.16],[24,.2],[3,.28]].map(([x,d]) => `<i style="--x:${x}px;--d:${d}s"></i>`).join('')}</div>
       <div><div class="num">${streakDays(today)}</div><div class="mu">Tage Streak</div></div></div>
