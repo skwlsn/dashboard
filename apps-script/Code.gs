@@ -33,7 +33,7 @@ function doGet(e) {
   return out({ fehler: 'action' });
 }
 
-// POST (Content-Type text/plain, JSON-Body): {token, action:'add', tab, rows:[[...],...]}  |  {token, action:'delEvent', id}
+// POST (Content-Type text/plain, JSON-Body): {token, action:'add'|'del', tab, rows:[[...],...]}  |  {token, action:'delEvent', id}
 // Spalten als Text speichern, sonst macht Sheets aus "2026-12-21" ein Datum.
 function doPost(e) {
   const b = JSON.parse(e.postData.contents);
@@ -41,6 +41,14 @@ function doPost(e) {
   if (b.action === 'add' && TABS[b.tab] && b.rows.length) {
     const s = tab(b.tab);
     s.getRange(s.getLastRow() + 1, 1, b.rows.length, TABS[b.tab].length).setNumberFormat('@').setValues(b.rows);
+    return out({ ok: 1 });
+  }
+  if (b.action === 'del' && TABS[b.tab]) { // je Eintrag die letzte passende Zeile entfernen
+    const s = tab(b.tab), key = r => r.map(v => String(v).replace(',', '.')).join('|');
+    b.rows.forEach(r => {
+      const i = s.getDataRange().getDisplayValues().map(key).lastIndexOf(key(r));
+      if (i > 0) s.deleteRow(i + 1);
+    });
     return out({ ok: 1 });
   }
   if (b.action === 'delEvent') { CalendarApp.getEventById(b.id).deleteEvent(); return out({ ok: 1 }); }

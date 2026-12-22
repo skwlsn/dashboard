@@ -12,14 +12,15 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
-  /* Animiert werden nur transform und opacity, keine Filter: das bleibt auf dem iPhone flüssig. */
-  :root{--bg:#060b18;--card:rgba(140,175,255,.065);--line:rgba(150,180,255,.12);--ac:#4c8dff;--ac2:#8db8ff;--tx:#eef3ff;--mu:#8f9fc8;--ok:#3ddc97;
+  /* Animiert werden nur transform und opacity. Echte Unschärfe nur auf schwebenden Teilen, Karten bekommen Glanz per Verlauf: das bleibt auf dem iPhone flüssig. */
+  :root{--bg:#060b18;--card:linear-gradient(145deg,rgba(190,212,255,.17),rgba(140,175,255,.055) 38%,rgba(140,175,255,.04) 65%,rgba(170,198,255,.11));--line:rgba(180,205,255,.14);
+        --shine:inset 0 1px 0 rgba(255,255,255,.28),inset 1px 0 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(255,255,255,.07);--float:rgba(38,58,112,.42);--blur:blur(22px) saturate(180%);--ac:#4c8dff;--ac2:#8db8ff;--tx:#eef3ff;--mu:#8f9fc8;--ok:#3ddc97;
         --top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom);--ease:cubic-bezier(.22,1,.36,1)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{background:var(--bg);-webkit-text-size-adjust:100%}
   body{margin:0;color:var(--tx);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-  .sky{position:fixed;inset:0;z-index:-1;background:radial-gradient(90% 42% at 50% -4%,rgba(52,104,255,.42),transparent),var(--bg)}
-  .fade{position:fixed;inset:0 0 auto;height:var(--top);z-index:5;background:rgba(10,20,50,.9)}
+  .sky{position:fixed;inset:0;z-index:-1;background:radial-gradient(90% 42% at 50% -4%,rgba(52,104,255,.5),transparent),radial-gradient(60% 30% at 100% 48%,rgba(46,110,255,.26),transparent),radial-gradient(70% 34% at 0% 82%,rgba(40,84,230,.3),transparent),var(--bg)}
+  .fade{position:fixed;inset:0 0 auto;height:var(--top);z-index:5;background:rgba(14,27,66,.55);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;touch-action:manipulation}
   h1,h2,p{margin:0}
   h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
@@ -30,7 +31,7 @@
   .view[hidden]{display:none}
   .view.in{animation:in .32s var(--ease)}
   .hi{padding:0 4px 22px}.hi .mu{margin-top:4px;font-size:15px}
-  .card{margin-bottom:14px;padding:20px;border-radius:26px;background:var(--card);border:1px solid var(--line);scroll-margin-top:calc(var(--top) + 14px)}
+  .card{margin-bottom:14px;padding:20px;border-radius:28px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shine),0 14px 34px rgba(0,4,20,.28)}
   .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
   .head .num{font-size:24px;line-height:1.1;text-align:right}.head div+div{text-align:right}
 
@@ -38,15 +39,21 @@
   .streak{display:flex;align-items:center;gap:16px}
   .streak .num{font-size:60px;line-height:1}
   .flame{position:relative;width:72px;height:72px;flex:none;display:grid;place-items:center}
-  .flame:before{content:"";position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,130,40,.5),transparent);animation:glow 2.8s ease-in-out infinite alternate}
-  .flame svg{position:relative;width:64px;height:64px}
+  .flame:before{content:"";position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,130,40,.55),transparent);animation:glow 1.7s ease-in-out infinite alternate}
+  .flame svg{position:relative;width:66px;height:66px;overflow:visible;transform-origin:50% 92%}
+  .flame path{transform-box:fill-box;transform-origin:50% 100%}
+  .flame .f1{animation:flick 1.9s ease-in-out infinite}.flame .f2{animation:flick 1.3s -.4s ease-in-out infinite reverse}.flame .f3{animation:flick .9s -.2s ease-in-out infinite}
+  .flame i{position:absolute;left:50%;bottom:30%;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:#ffc36b;opacity:0}
+  .ignite svg{animation:ignite 1.1s .25s var(--ease) backwards}
+  .ignite:before{animation:burst 1.2s .25s ease-out backwards,glow 1.7s 1.45s ease-in-out infinite alternate}
+  .ignite i{animation:spark .9s calc(.4s + var(--d)) ease-out}
   .bar{height:10px;margin:22px 0 8px;border-radius:5px;background:rgba(150,180,255,.12);overflow:hidden}
   .bar i{display:block;height:100%;border-radius:5px;background:var(--ac);transform-origin:left;transition:background .3s}
   .bar.full i{background:var(--ok)}
   .days{display:grid;grid-template-columns:repeat(7,1fr);margin-top:20px;text-align:center;font-size:12px;color:var(--mu)}
   .days b{display:grid;place-items:center;width:34px;height:34px;margin:8px auto 0;border-radius:50%;border:2px solid var(--line)}
   .days .plan b{border:2px dotted var(--ac2)}
-  .days .done b{border:0;background:var(--ac);color:#fff}
+  .days .done b{border:0;background:linear-gradient(#6ba2ff,#3b7df5);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);color:#fff}
   .days .rest b{border:0;background:rgba(76,141,255,.22);color:var(--ac2)}
   .days .today{color:var(--tx);font-weight:700}
   .days svg{width:17px;height:17px;stroke-width:2.6}
@@ -57,16 +64,16 @@
   .bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
   .bars button{text-align:center;font-size:11px;color:var(--mu);transition:color .2s}
   .bars span{display:block;position:relative;height:130px;margin-bottom:8px}
-  .bars i{position:absolute;left:50%;width:24px;margin-left:-12px;background:var(--ac);opacity:.55;transition:opacity .2s}
+  .bars i{position:absolute;left:50%;width:24px;margin-left:-12px;background:linear-gradient(#8db8ff,#3f7ff5);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);opacity:.55;transition:opacity .2s}
   .bars i.up{border-radius:7px 7px 2px 2px;transform-origin:bottom}.bars i.down{border-radius:2px 2px 7px 7px;transform-origin:top}
   .bars .on{color:var(--tx);font-weight:600}
-  .bars .on i{opacity:1;box-shadow:0 0 22px rgba(76,141,255,.75)}
+  .bars .on i{opacity:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 22px rgba(76,141,255,.75)}
 
   /* Leiste */
-  nav{position:fixed;z-index:6;left:50%;bottom:calc(var(--bot) + 10px);width:min(calc(100% - 32px),420px);transform:translateX(-50%);display:flex;padding:6px;border-radius:28px;background:rgba(17,27,56,.97);border:1px solid var(--line);transition:transform .35s var(--ease)}
-  nav:before{content:"";position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:22px;background:rgba(76,141,255,.2);transform:translateX(calc(var(--i,0)*100%));transition:transform .35s var(--ease)}
-  nav button{flex:1;height:46px;display:grid;place-items:center;color:var(--mu);position:relative;transition:color .2s}
-  nav button.on{color:var(--ac2)}
+  nav{position:fixed;z-index:6;left:50%;bottom:calc(var(--bot) + 10px);width:236px;transform:translateX(-50%);display:flex;padding:5px;border-radius:33px;background:var(--float);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);box-shadow:var(--shine),0 12px 32px rgba(0,4,20,.45);transition:transform .35s var(--ease)}
+  nav:before{content:"";position:absolute;inset:5px auto 5px 5px;width:calc((100% - 10px)/2);border-radius:28px;background:rgba(150,185,255,.2);box-shadow:var(--shine);transform:translateX(calc(var(--i,0)*100%));transition:transform .45s var(--ease)}
+  nav button{flex:1;height:54px;display:grid;place-content:center;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:#a9b8de;position:relative;transition:color .2s}
+  nav button.on{color:#fff}
   body.session nav{transform:translate(-50%,160%)}
   svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
@@ -82,18 +89,23 @@
   .on>.check,:checked+.check{background:var(--ac);border-color:var(--ac);color:#fff}
   .item input{position:absolute;opacity:0;width:0;height:0}
   .item input:focus-visible+.check,button:focus-visible{outline:2px solid var(--ac2);outline-offset:3px}
-  .field{width:100%;height:46px;padding:0 14px;border-radius:14px;border:1px solid transparent;background:rgba(150,180,255,.1);color:var(--tx);font:600 17px/1 inherit;font-family:inherit;outline:0;appearance:none}
+  .field{width:100%;height:46px;padding:0 14px;border-radius:14px;border:1px solid rgba(180,205,255,.1);background:rgba(170,198,255,.1);box-shadow:inset 0 1px 3px rgba(0,6,30,.35);color:var(--tx);font:600 17px/1 inherit;font-family:inherit;outline:0;appearance:none}
   .field:focus{border-color:var(--ac)}.field::placeholder{color:#7282ad;font-weight:400}
-  .btn{height:52px;padding:0 22px;border-radius:18px;background:var(--ac);color:#04102e;font-weight:700;text-align:center}
+  .btn{height:52px;padding:0 22px;border-radius:26px;background:linear-gradient(#7fb0ff,#4384fb);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 24px rgba(40,100,255,.3);color:#04102e;font-weight:700;text-align:center}
+  .btn.soft{background:rgba(170,198,255,.14);box-shadow:var(--shine);color:var(--tx)}
   .btn.wide{width:100%}.btn:disabled{opacity:.5}
-  .inline{display:flex;gap:10px}.inline .btn{height:46px;border-radius:14px}
-  .back{display:inline-flex;align-items:center;gap:4px;margin:0 0 14px -6px;height:36px;color:var(--ac2)}
+  .inline{display:flex;gap:10px}.inline .btn{height:46px;border-radius:23px}.inline.two .btn{flex:1}
+  .back{position:sticky;z-index:4;top:calc(var(--top) + 10px);display:inline-flex;align-items:center;gap:4px;margin:-6px 0 16px;height:44px;padding:0 18px 0 11px;border-radius:22px;background:var(--float);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);box-shadow:var(--shine),0 8px 24px rgba(0,4,20,.35);font-weight:600}
   .set{display:grid;grid-template-columns:22px 1fr 1fr;gap:10px;align-items:center;margin-top:10px;color:var(--mu)}
   .add{margin-top:14px;height:32px;color:var(--ac2);font-weight:600;font-size:15px}
   .dock{position:fixed;z-index:6;left:0;right:0;bottom:0;padding:26px 16px calc(var(--bot) + 14px);background:linear-gradient(transparent,var(--bg) 35%)}
   .dock .btn{display:block;width:100%;max-width:448px;margin:auto}
-  #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(var(--bot) + 88px);max-width:420px;margin:auto;padding:14px 18px;border-radius:18px;background:#1d2a52;border:1px solid var(--line);text-align:center;font-size:15px;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .25s,transform .35s var(--ease)}
-  #toast.show{opacity:1;transform:none}
+  #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(var(--bot) + 90px);max-width:420px;margin:auto;padding:0 20px;min-height:50px;display:flex;align-items:center;justify-content:center;gap:16px;border-radius:25px;background:rgba(44,66,126,.6);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);box-shadow:var(--shine),0 12px 32px rgba(0,4,20,.45);font-size:15px;opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .25s,visibility .25s,transform .35s var(--ease)}
+  #toast.show{opacity:1;visibility:visible;transform:none}
+  #toast button{height:44px;color:var(--ac2);font-weight:700}
+  dialog{width:min(calc(100% - 48px),340px);padding:24px;border-radius:32px;background:rgba(40,60,116,.62);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);box-shadow:var(--shine),0 24px 60px rgba(0,4,20,.6);color:var(--tx);text-align:center}
+  dialog[open]{animation:in .3s var(--ease)}dialog::backdrop{background:rgba(3,7,20,.55)}
+  dialog form{margin-top:20px}
 
   /* Auftritt nur beim ersten Anzeigen */
   .intro .card,.intro .hi{animation:in .55s var(--ease) both;animation-delay:calc(var(--n,0)*60ms)}
@@ -106,6 +118,10 @@
   @keyframes gy{from{transform:scaleY(0)}}
   @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
   @keyframes show{from{opacity:0}}
+  @keyframes flick{0%,100%{transform:none}20%{transform:scale(.96,1.05) skewX(2.5deg)}45%{transform:scale(1.03,.96) skewX(-2deg)}70%{transform:scale(.97,1.07) skewX(-3deg)}85%{transform:scale(1.02,.98) skewX(1.5deg)}}
+  @keyframes ignite{0%{opacity:0;transform:scale(.1,.05)}25%{opacity:1;transform:scale(.75,1.45)}50%{transform:scale(1.18,.88)}72%{transform:scale(.95,1.08)}100%{transform:none}}
+  @keyframes burst{0%{opacity:0;transform:scale(.2)}30%{opacity:1;transform:scale(1.75)}100%{opacity:.55;transform:scale(.94)}}
+  @keyframes spark{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),-62px) scale(.3)}}
   @keyframes glow{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
   @media (prefers-reduced-motion:reduce){*,:before{animation:none!important;transition:none!important}}
 </style>
@@ -116,6 +132,7 @@
 <main id="training" class="view" hidden></main>
 <nav aria-label="Bereiche"></nav>
 <div id="toast" role="status"></div>
+<dialog id="ask"></dialog>
 <script>
 // ---------- Konfiguration ----------
 const API = 'https://script.google.com/macros/s/AKfycbxc8Vvd0wy-Hla_xTgXqwfZVOfqbG5ObouF-5FG6dEF486l72EcUb6OqTV3tI1vVp4/exec';
@@ -129,12 +146,9 @@ const DAYS = {
 };
 const GROUPS = [['Chest','Incline bench press'],['Back','Cable rows'],['Shoulders','Shoulder press'],['Tricep','JM press'],['Bicep','Preacher curls']];
 const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
-const NAV = [['home','Start','home'],['c-kurve','Fortschritt','trend'],['c-saeulen','Muskelgruppen','bars'],['c-woche','Woche','cal'],['training','Training','gym']];
+const NAV = [['home','Home','home'],['training','Training','gym']];
 const ICONS = {
   home:'<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>',
-  trend:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15.5 6H21v5.5"/>',
-  bars:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',
-  cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   gym:'<path d="M7 6.5v11M17 6.5v11M3.5 9.5v5M20.5 9.5v5M7 12h10"/>',
   box:'<path d="M7 20.5h9V17l2.6-3.4a4 4 0 0 0 .9-2.5V8a4 4 0 0 0-4-4H10a4 4 0 0 0-4 4v1.5"/><path d="M12 9.5H6.7a2.2 2.2 0 0 0 0 4.4H11M7 17h9M7 20.5V14"/>',
   run:'<circle cx="15" cy="4.5" r="1.8"/><path d="M7 10l3.5-2.5 4 1.5-3 5 3.5 2.5-1 4.5M11.5 14L9 17.5H4.5M14.5 9l2 2.5H20"/>',
@@ -157,12 +171,24 @@ const pct = v => v === null ? '–' : (v > 0 ? '+' : '')+fmt(v)+' %';
 const norm = s => { const m = String(s).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : String(s).slice(0,10); };
 const num = v => parseFloat(String(v).replace(',','.'));
 let toastT;
-function toast(t) { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), 3000); }
+function toast(t, undo) {
+  const el = $('toast'); el.textContent = t; el.classList.add('show');
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Rückgängig'; b.onclick = undo; el.append(b); }
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), undo ? 7000 : 3000);
+}
+function ask(text, yes) {
+  const d = $('ask');
+  d.innerHTML = `<p>${text}</p><form method="dialog" class="inline two"><button class="btn soft" value="">Abbrechen</button><button class="btn" value="ja">${yes}</button></form>`;
+  d.returnValue = ''; d.onclick = e => { if (e.target === d) d.close(''); };
+  d.showModal();
+  return new Promise(ok => d.onclose = () => ok(d.returnValue === 'ja'));
+}
 
 // ---------- Daten ----------
 let D = {saetze:[],einheiten:[],koerpergewicht:[]}, shown = '';
 let tok = localStorage.getItem('tok');
 let S = JSON.parse(localStorage.getItem('session') || 'null'); // laufendes Training übersteht das Schliessen der App
+let inSession = !!S; // Eingabe offen; ein Entwurf (S) bleibt auch nach Zurück erhalten
 const keep = () => S ? localStorage.setItem('session', JSON.stringify(S)) : localStorage.removeItem('session');
 
 function use(raw) {
@@ -174,7 +200,7 @@ function use(raw) {
   };
   if (shown === raw + today0()) return; // nichts Neues: nicht neu zeichnen
   shown = raw + today0();
-  render(); if (!$('training').hidden && !S) renderTraining();
+  render(); if (!$('training').hidden && !inSession) renderTraining();
 }
 async function load() {
   if (!tok) return askToken();
@@ -195,15 +221,24 @@ function askToken(msg) {
   $('home').innerHTML = `<div class="hi"><h1>Anmelden</h1><p class="mu">${msg || 'Gib dein Dashboard-Passwort ein.'}</p></div>
     <form class="inline" onsubmit="event.preventDefault();tok=this.t.value.trim();if(tok){localStorage.setItem('tok',tok);load()}"><input class="field" name="t" type="password" aria-label="Passwort" autocomplete="current-password"><button class="btn">Weiter</button></form>`;
 }
-async function post(tab, rows) {
+// action 'add' hängt Zeilen an, 'del' entfernt genau diese Zeilen wieder
+async function send(action, {tab, rows}) {
   // text/plain vermeidet den CORS-Preflight, den Apps Script nicht beantwortet
-  const r = await (await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({token:tok, action:'add', tab, rows})})).json();
+  const r = await (await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({token:tok, action, tab, rows})})).json();
   if (!r.ok) throw new Error(r.fehler);
 }
-async function save(btn, fn, msg) {
+async function save(btn, parts, msg, after, undone) {
   btn.disabled = true;
-  try { await fn(); toast(msg); await load(); return true; }
-  catch (e) { toast('Nicht gespeichert. Versuch es nochmal.'); }
+  try {
+    for (const p of parts) if (!p.sent) { await send('add', p); p.sent = true; keep(); } // zweiter Versuch schreibt nichts doppelt
+    after?.();
+    const undo = async () => {
+      toast('Wird rückgängig gemacht');
+      try { for (const p of parts) await send('del', p); undone?.(); toast('Rückgängig gemacht'); await load(); }
+      catch (e) { toast('Hat nicht geklappt.', undo); }
+    };
+    toast(msg, undo); await load(); return true;
+  } catch (e) { toast('Nicht gespeichert. Versuch es nochmal.'); }
   finally { btn.disabled = false; }
 }
 
@@ -290,32 +325,32 @@ function render() {
   const total = valid.length ? valid.reduce((a,p) => a+p[1],0)/valid.length : null, last = pts[pts.length-1];
 
   const el = $('home');
-  if (!el.dataset.seen) { el.dataset.seen = 1; el.classList.add('intro'); setTimeout(() => el.classList.remove('intro'), 2000); }
+  const first = !el.dataset.seen; el.dataset.seen = 1; el.classList.toggle('intro', first); // frische Daten starten den Auftritt nicht nochmal
   el.innerHTML = `
   <div class="hi"><h1>${h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend'}, ${NAME}</h1><p class="mu">${now.toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <section class="card" style="--n:1">
-    <div class="streak"><div class="flame"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff6a2b"/><stop offset="1" stop-color="#ffc04d"/></linearGradient></defs><path fill="url(#fl)" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+    <div class="streak"><div class="flame ${first ? 'ignite' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff6a2b"/><stop offset="1" stop-color="#ffc04d"/></linearGradient></defs><path class="f1" fill="url(#fl)" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/><g transform="translate(5.1 9.3) scale(.575)"><path class="f2" fill="#ffb03a" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></g><path class="f3" fill="#fff0b8" d="M12 15.6c1.5 1.4 2.3 2.4 2.3 3.6a2.3 2.3 0 0 1-4.6 0c0-1.2.9-2 2.3-3.6z"/></svg>${[[-22,0],[14,.08],[-8,.16],[24,.2],[3,.28]].map(([x,d]) => `<i style="--x:${x}px;--d:${d}s"></i>`).join('')}</div>
       <div><div class="num">${streakDays(today)}</div><div class="mu">Tage Streak</div></div></div>
     <div class="bar ${cnt >= GOAL ? 'full' : ''}" role="img" aria-label="${cnt} von ${GOAL}"><i style="width:${Math.min(1,cnt/GOAL)*100}%"></i></div>
     <div class="mu">erreichte Trainingseinheiten</div>
     <div class="days">${days}</div>
   </section>
-  <section class="card" id="c-kurve" style="--n:2">
+  <section class="card" style="--n:2">
     <div class="head"><div><h2>Gym-Fortschritt</h2><div class="mu" id="kd">seit Beginn</div></div><div class="num" id="kv">${last ? pct(last[1]) : ''}</div></div>
     ${pts.length > 1 ? curve(pts,'k') : '<p class="mu">Die Kurve erscheint nach deinem zweiten Gym-Training.</p>'}
   </section>
-  <section class="card" id="c-saeulen" style="--n:3">
+  <section class="card" style="--n:3">
     <div class="head"><div><h2>Muskelgruppen</h2><div class="mu">letzte 30 Tage</div></div><div><div class="num" id="pv">${pct(total)}</div><div class="mu" id="pn">Gesamt</div></div></div>
     ${valid.length ? bars(groups, pct(total)) : '<p class="mu">Die Säulen erscheinen, sobald du eine Übung zweimal eingetragen hast.</p>'}
   </section>
-  <section class="card" id="c-woche" style="--n:4"><h2>Wochenvorschau</h2><div class="mu">Kommt in Schritt 4.</div></section>`;
+  <section class="card" style="--n:4"><h2>Wochenvorschau</h2><div class="mu">Kommt in Schritt 4.</div></section>`;
   scrub('k', pts, (p,end) => { $('kv').textContent = pct(p[1]); $('kd').textContent = end ? 'seit Beginn' : day(p[0]); });
 }
 
 // ---------- Leiste ----------
 $('home').after(document.querySelector('nav'));
-document.querySelector('nav').innerHTML = NAV.map(([id,t,ic]) => `<button onclick="go('${id}')" aria-label="${t}">${icon(ic)}</button>`).join('');
-let lock = 0, homeY = 0;
+document.querySelector('nav').innerHTML = NAV.map(([id,t,ic]) => `<button onclick="go('${id}')" >${icon(ic)}${t}</button>`).join('');
+let homeY = 0;
 function mark(i) {
   const n = document.querySelector('nav'); n.style.setProperty('--i', i);
   [...n.children].forEach((b,j) => b.classList.toggle('on', i === j));
@@ -329,28 +364,22 @@ function show(id) {
   scrollTo(0, id === 'home' ? homeY : 0);
 }
 function go(id) {
-  lock = Date.now() + 700; mark(NAV.findIndex(n => n[0] === id));
-  if (id === 'training') { show('training'); return renderTraining(); }
-  show('home');
-  if (id === 'home') scrollTo({top:0, behavior:'smooth'}); else $(id)?.scrollIntoView({behavior:'smooth'});
+  mark(id === 'home' ? 0 : 1);
+  if (id === 'home' && !$('home').hidden) return scrollTo({top:0, behavior:'smooth'});
+  show(id); if (id === 'training') renderTraining();
 }
-addEventListener('scroll', () => {
-  if ($('home').hidden || Date.now() < lock) return;
-  const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-  let i = 0; [1,2,3].forEach(j => { const e = $(NAV[j][0]); if (e && (end || e.getBoundingClientRect().top < innerHeight*.4)) i = j; });
-  mark(scrollY < 10 ? 0 : i);
-}, {passive:true});
 
 // ---------- Training ----------
 function renderTraining() {
-  document.body.classList.toggle('session', !!S);
-  if (S) return renderSession();
+  document.body.classList.toggle('session', inSession);
+  if (inSession) return renderSession();
   const t = today0(), did = typ => D.einheiten.some(e => e.datum === t && e.typ === typ), gw = D.koerpergewicht, last = gw[gw.length-1];
   const leg = did('gym') && !D.saetze.some(s => s.datum === t), plan = PLAN[new Date().getDay()];
   const gym = (typ,sub) => `<button class="item" onclick="startGym('${typ}')">${icon('gym')}<div>${typ}<div class="mu">${sub}</div></div>${icon('next')}</button>`;
   const tick = (typ,name,ic,on) => `<button class="item ${on ? 'on' : ''}" aria-pressed="${on}" onclick="tick(this,'${typ}','${name}')">${icon(ic)}<div>${name}</div><span class="check">${icon('ok')}</span></button>`;
   $('training').innerHTML = `
   <div class="hi"><h1>Training</h1><p class="mu">${plan.length ? 'Heute geplant: '+plan.join(' und ') : 'Heute ist Ruhetag'}</p></div>
+  ${S ? `<div class="card"><h2>${S.typ} läuft</h2><div class="mu">${filled()} ${filled() === 1 ? 'Satz' : 'Sätze'} eingetragen</div><div class="inline two" style="margin-top:16px"><button class="btn soft" onclick="discard()">Verwerfen</button><button class="btn" onclick="openSession()">Fortsetzen</button></div></div>` : ''}
   <div class="sec">Gym</div>
   <div class="card list">${gym('Day 1','Chest, Back, Forearm')}${gym('Day 2','Shoulders, Tricep, Bicep')}${gym('Upper Body','Übungen selbst wählen')}</div>
   <div class="sec">Abhaken</div>
@@ -365,13 +394,15 @@ function renderTraining() {
 function saveWeight(f) {
   const v = num(f.kg.value);
   if (!(v > 0)) return toast('Gib dein Gewicht in kg ein.');
-  save(f.querySelector('button'), () => post('koerpergewicht', [[today0(), v]]), 'Gewicht gespeichert');
+  save(f.querySelector('button'), [{tab:'koerpergewicht', rows:[[today0(), v]]}], 'Gewicht gespeichert');
 }
-async function tick(b, typ, name) {
-  if (b.classList.contains('on') && !confirm(`${name} ist heute schon eingetragen. Nochmal zählen?`)) return;
-  const was = b.classList.contains('on');
-  b.classList.add('on'); // sofort sichtbar, bei Fehler zurück
-  if (!await save(b, () => post('einheiten', [[today0(), typ]]), `${name} eingetragen`) && !was) b.classList.remove('on');
+async function tick(b, typ, name) { // sofort sichtbar, bei Fehler zurück; nochmal tippen entfernt den Eintrag
+  const part = {tab:'einheiten', rows:[[today0(), typ]]};
+  if (b.classList.toggle('on')) { if (!await save(b, [part], `${name} eingetragen`)) b.classList.remove('on'); return; }
+  b.disabled = true;
+  try { await send('del', part); toast(`${name} entfernt`); await load(); }
+  catch (e) { b.classList.add('on'); toast('Nicht entfernt. Versuch es nochmal.'); }
+  finally { b.disabled = false; }
 }
 function suggestion(ex) {
   const rows = D.saetze.filter(s => s.uebung === ex && s.datum < today0() && s.kg > 0);
@@ -381,18 +412,29 @@ function suggestion(ex) {
   return {w, reps, next: reps >= 8 ? w + 2.5 : w};
 }
 const sets = list => list.map(([n,k]) => ({n, sets:Array.from({length:k}, () => ({kg:'',reps:''}))}));
-function startGym(typ) {
-  S = {typ, datum:today0(), ex: DAYS[typ] ? sets(DAYS[typ]) : null};
+const filled = () => (S?.ex || []).flatMap(e => e.sets).filter(s => s.kg || s.reps).length;
+function openSession() { $('toast').classList.remove('show'); inSession = true; renderTraining(); scrollTo(0,0); }
+async function startGym(typ) {
+  if (S && S.typ !== typ && !await ask(`${S.typ} ist noch nicht beendet. Verwerfen und ${typ} starten?`, 'Starten')) return;
+  if (S?.typ !== typ) S = {typ, datum:today0(), ex: DAYS[typ] ? sets(DAYS[typ]) : null};
+  keep(); openSession();
+}
+function back() { // Upper Body: Sätze -> Auswahl -> Training
+  if (S.typ === 'Upper Body' && S.ex && !S.pick) S.pick = true;
+  else { inSession = false; S.pick = false; if (!filled()) S = null; }
   keep(); renderTraining(); scrollTo(0,0);
 }
-function leave() { if (S.ex && !confirm('Training verwerfen?')) return; S = null; keep(); renderTraining(); scrollTo(0,0); }
+function discard() {
+  const old = S; S = null; keep(); renderTraining();
+  toast('Training verworfen', () => { S = old; keep(); renderTraining(); toast('Training ist wieder da'); });
+}
 const all = [...DAYS['Day 1'], ...DAYS['Day 2']];
 function renderSession() {
-  const top = p => `<button class="back" onclick="leave()">${icon('back')}Zurück</button><div class="hi"><h1>${S.typ}</h1><p class="mu">${p}</p></div>`;
+  const top = p => `<button class="back" onclick="back()">${icon('back')}Zurück</button><div class="hi"><h1>${S.typ}</h1><p class="mu">${p}</p></div>`;
   const dock = (t,f) => `<div class="dock"><button class="btn" onclick="${f}">${t}</button></div>`;
-  $('training').innerHTML = S.ex
+  $('training').innerHTML = S.ex && !S.pick
     ? top('Bis zum Failure, Ziel 5 bis 8 Wiederholungen') + S.ex.map((e,i) => `<section class="card" id="ex${i}">${exercise(i)}</section>`).join('') + dock('Training beenden','finishGym(this)')
-    : top('Welche Übungen machst du heute?') + ['Day 1','Day 2'].map((d,k) => `<div class="sec">${d}</div><div class="card list">${DAYS[d].map(([n],i) => `<label class="item"><div>${n}</div><input type="checkbox" value="${k*DAYS['Day 1'].length+i}"><span class="check">${icon('ok')}</span></label>`).join('')}</div>`).join('') + dock('Weiter','confirmPick()');
+    : top('Welche Übungen machst du heute?') + ['Day 1','Day 2'].map((d,k) => `<div class="sec">${d}</div><div class="card list">${DAYS[d].map(([n],i) => `<label class="item"><div>${n}</div><input type="checkbox" value="${k*DAYS['Day 1'].length+i}" ${S.ex?.some(e => e.n === n) ? 'checked' : ''}><span class="check">${icon('ok')}</span></label>`).join('')}</div>`).join('') + dock('Weiter','confirmPick()');
 }
 function exercise(i) {
   const e = S.ex[i], g = suggestion(e.n);
@@ -404,22 +446,30 @@ function exercise(i) {
 function confirmPick() {
   const ids = [...document.querySelectorAll('#training input:checked')].map(i => +i.value);
   if (!ids.length) return toast('Wähl mindestens eine Übung.');
-  S.ex = sets(ids.map(i => all[i])); keep(); renderSession(); scrollTo(0,0);
+  S.ex = sets(ids.map(i => all[i])).map(e => S.ex?.find(o => o.n === e.n) || e); S.pick = false; keep(); // schon Eingetragenes behalten
+  renderSession(); scrollTo(0,0);
 }
 async function finishGym(b) {
   const flat = S.ex.flatMap(e => e.sets.map((s,j) => [S.datum, S.typ, e.n, j+1, num(s.kg), num(s.reps)])), rows = flat.filter(r => r[4] > 0 && r[5] > 0);
-  if (!S.sent && flat.some(r => (r[4] > 0) !== (r[5] > 0)) && !confirm('Bei einem Satz fehlt Gewicht oder Wiederholungen. Ohne diesen Satz speichern?')) return;
-  if (!rows.length && !confirm('Keine Sätze eingetragen. Trotzdem als Einheit zählen?')) return;
-  await save(b, async () => {
-    if (rows.length && !S.sent) { await post('saetze', rows); S.sent = true; keep(); } // zweiter Versuch schreibt Sätze nicht doppelt
-    await post('einheiten', [[S.datum, 'gym']]);
-    S = null; keep(); document.body.classList.remove('session'); go('home');
-  }, 'Training gespeichert');
+  if (!S.parts?.some(p => p.sent)) {
+    if (flat.some(r => (r[4] > 0) !== (r[5] > 0)) && !await ask('Bei einem Satz fehlt Gewicht oder Wiederholungen. Ohne diesen Satz speichern?', 'Speichern')) return;
+    if (!rows.length && !await ask('Keine Sätze eingetragen. Trotzdem als Einheit zählen?', 'Zählen')) return;
+    S.parts = [...(rows.length ? [{tab:'saetze', rows}] : []), {tab:'einheiten', rows:[[S.datum, 'gym']]}];
+  }
+  const old = S;
+  save(b, S.parts, 'Training gespeichert',
+    () => { S = null; inSession = false; keep(); document.body.classList.remove('session'); go('home'); },
+    () => { old.parts = null; S = old; inSession = true; keep(); go('training'); });
 }
 
 mark(0); load();
-if (S && tok) go('training');
-document.addEventListener('visibilitychange', () => { if (!document.hidden && tok) load(); }); // beim Öffnen immer neu laden
+if (S && tok) go('training'); // mitten im Training: direkt weiter
+document.addEventListener('visibilitychange', () => { // beim Öffnen immer neu laden
+  if (document.hidden || !tok) return;
+  const f = document.querySelector('.flame');
+  if (f) { f.classList.remove('ignite'); void f.offsetWidth; f.classList.add('ignite'); }
+  load();
+});
 </script>
 </body>
 </html>

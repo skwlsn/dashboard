@@ -10,7 +10,7 @@ const ex=[['Incline bench press',60,2.5],['Cable rows',55,2.5],['Shoulder press'
 for(let w=6;w>=0;w--)[[0,'gym'],[1,'box'],[3,'gym'],[3,'box'],[4,'gym'],[4,'box']].forEach(([t,y])=>{const n=w*7+wd-t;if(n<(t==1?0:1))return;db.einheiten.push([iso(n),y]);
  if(y=='gym'&&t)(t==3?ex.slice(0,2):ex.slice(2)).forEach(([e,k,s],i)=>db.saetze.push([iso(n),'',e,'1',String(k+Math.round(up[i%2][6-w]*s*2)/2),i%2?'6':'8']))});
 localStorage.clear();localStorage.setItem('tok','demo');
-window.fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,350));if(o){const b=JSON.parse(o.body);db[b.tab].push(...b.rows.map(r=>r.map(String)));return new Response('{"ok":1}')}return new Response(JSON.stringify(db))};
+window.fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,350));if(o){const b=JSON.parse(o.body);if(b.action=='del')b.rows.forEach(r=>{const i=db[b.tab].map(String).lastIndexOf(String(r));if(i>=0)db[b.tab].splice(i,1)});else db[b.tab].push(...b.rows.map(r=>r.map(String)));return new Response('{"ok":1}')}return new Response(JSON.stringify(db))};
 }</script>
 <script>"""
 html = (root/'index.html').read_text()
