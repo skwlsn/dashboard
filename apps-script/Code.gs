@@ -1,7 +1,7 @@
 // Im Google Sheet: Erweiterungen > Apps Script. Token in Projekteinstellungen > Skripteigenschaften als TOKEN.
 const TABS = {
   saetze: ['datum', 'einheit', 'uebung', 'satz', 'kg', 'reps'],
-  einheiten: ['datum', 'typ'],           // typ: gym | box | joggen
+  einheiten: ['datum', 'typ'],           // typ: gym | box | joggen | calisthenics
   koerpergewicht: ['datum', 'kg'],
 };
 

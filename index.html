@@ -72,9 +72,10 @@
   .bars:has(.on) button:not(.on) i{transform:scale(.93);opacity:.6}
   .bars i.up{border-radius:14px 14px 4px 4px;transform-origin:bottom}.bars i.down{border-radius:4px 4px 14px 14px;transform-origin:top}
   .bars .on{color:var(--tx);font-weight:600}
-  .bars .on i{animation:jump .75s ease-out}
-  .bars .on i:after{opacity:1;transform:none;animation:rise .55s ease-out,ember 2s .6s ease-in-out infinite alternate}
-  .bars .on i:before{animation:flare .8s .12s ease-out}
+  .bars .hit i{animation:jump .75s ease-out}
+  .bars .on i:after{opacity:1;transform:none;animation:ember 2s ease-in-out infinite alternate}
+  .bars .hit i:after{animation:rise .55s ease-out,ember 2s .6s ease-in-out infinite alternate}
+  .bars .hit i:before{animation:flare .8s .12s ease-out}
   .bump{animation:bump .5s ease-out}
 
   /* Leiste */
@@ -146,7 +147,7 @@
   .box:before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--c)}
   .box div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.box .mu{font-size:12px;font-weight:400}
   .none{align-self:center;color:var(--mu);font-size:14px}
-  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;color:var(--mu)}.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:4px;vertical-align:-2px;border:1px solid var(--line)}
+  .legend{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--mu);text-align:center}.legend i{display:block;height:6px;margin-bottom:8px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(225,232,245,.14)}
   dialog h2{font-size:19px}dialog .mu{margin-top:6px}dialog .desc{max-height:38vh;margin-top:14px;overflow:auto;text-align:left;white-space:pre-line;overflow-wrap:anywhere;font-size:15px}
   dialog a{display:block;margin-top:16px;color:var(--warm);font-weight:600}
 
@@ -206,6 +207,7 @@ const ICONS = {
   gym:'<path d="M7 6.5v11M17 6.5v11M3.5 9.5v5M20.5 9.5v5M7 12h10"/>',
   box:'<path d="M7 20.5h9V17l2.6-3.4a4 4 0 0 0 .9-2.5V8a4 4 0 0 0-4-4H10a4 4 0 0 0-4 4v1.5"/><path d="M12 9.5H6.7a2.2 2.2 0 0 0 0 4.4H11M7 17h9M7 20.5V14"/>',
   run:'<circle cx="15" cy="4.5" r="1.8"/><path d="M7 10l3.5-2.5 4 1.5-3 5 3.5 2.5-1 4.5M11.5 14L9 17.5H4.5M14.5 9l2 2.5H20"/>',
+  bar:'<path d="M3 4h18M8 4l1.5 6M16 4l-1.5 6M9.5 10h5l-.5 5.5 1 5M10 15.5l-1 5M9.5 10l.5 5.5h4"/><circle cx="12" cy="6.8" r="1.6"/>',
   leg:'<path d="M9 3l-1 8 3 4-1.5 5.5H17M15 3l.5 7-1.5 5"/>',
   ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', next:'<path d="M9 5l7 7-7 7"/>', back:'<path d="M15 5l-7 7 7 7"/>'
 };
@@ -224,6 +226,9 @@ const pct = v => v === null ? '–' : (v > 0 ? '+' : '')+fmt(v)+' %';
 // Sheet liefert je nach Locale "2026-12-21" oder "21.12.2026"
 const norm = s => { const m = String(s).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : String(s).slice(0,10); };
 const num = v => parseFloat(String(v).replace(',','.'));
+// Neue Daten erst zeichnen, wenn der laufende Auftritt fertig ist, sonst spielt er doppelt
+let busy = 0;
+const settle = fn => { const t = busy-Date.now(); t > 0 ? setTimeout(fn, t) : fn(); };
 let toastT;
 function toast(t, undo) {
   const el = $('toast'); el.textContent = t; el.classList.add('show');
@@ -254,7 +259,7 @@ function use(raw) {
   };
   if (shown === raw + today0()) return; // nichts Neues: nicht neu zeichnen
   shown = raw + today0();
-  render(); if (!$('training').hidden && !inSession) renderTraining();
+  settle(() => { render(); if (!$('training').hidden && !inSession) renderTraining(); });
 }
 async function load() {
   if (!tok) return askToken();
@@ -363,7 +368,7 @@ function bars(p, total) {
 }
 function pick(b, name, v, total) {
   if (b.classList.contains('on')) { b = null; name = 'Gesamt'; v = total; } // nochmal tippen: zurück zu Gesamt
-  document.querySelectorAll('.bars button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.bars button').forEach(x => { x.classList.toggle('on', x === b); x.classList.toggle('hit', x === b); });
   $('pv').textContent = v; $('pn').textContent = name;
   $('pv').classList.remove('bump'); void $('pv').offsetWidth; $('pv').classList.add('bump');
 }
@@ -380,7 +385,7 @@ function render() {
   const total = valid.length ? valid.reduce((a,p) => a+p[1],0)/valid.length : null, last = pts[pts.length-1];
 
   const el = $('home');
-  const first = !el.dataset.seen; el.dataset.seen = 1; el.classList.toggle('intro', first); // frische Daten starten den Auftritt nicht nochmal
+  const first = !el.dataset.seen; el.dataset.seen = 1; el.classList.toggle('intro', first); if (first) busy = Date.now()+1800; // frische Daten starten den Auftritt nicht nochmal
   el.innerHTML = `
   <div class="hi"><h1>${h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend'}, ${NAME}</h1><p class="mu">${now.toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <section class="card" style="--n:1">
@@ -413,14 +418,17 @@ function mark(i) {
 function show(id) {
   const el = $(id);
   if (!el.hidden) return;
-  if (!$('home').hidden) homeY = scrollY;
+  if (!$('home').hidden) { // einmalige Animationen entfernen, sonst laufen sie beim Zurückkommen nochmal
+    homeY = scrollY; $('home').classList.remove('intro');
+    for (const c of ['ignite','hit','bump']) $('home').querySelectorAll('.'+c).forEach(x => x.classList.remove(c));
+  }
   NAV.forEach(n => $(n[0]).hidden = n[0] !== id);
   enter(el); scrollTo(0, id === 'home' ? homeY : 0);
 }
 let enterT;
 function enter(el) {
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
-  clearTimeout(enterT); enterT = setTimeout(() => el.classList.remove('in'), 700); // Nachladen startet den Auftritt nicht nochmal
+  busy = Date.now()+700; clearTimeout(enterT); enterT = setTimeout(() => el.classList.remove('in'), 700); // Nachladen startet den Auftritt nicht nochmal
 }
 document.addEventListener('touchstart', () => {}, {passive:true}); // sonst reagiert iOS nicht auf :active
 document.addEventListener('click', e => {
@@ -437,13 +445,13 @@ function go(id) {
 
 // ---------- Termine ----------
 const EVCOL = {1:'#7986cb',2:'#33b679',3:'#a45bc0',4:'#e67c73',5:'#f6bf26',6:'#f4511e',7:'#039be5',8:'#8a8f98',9:'#5c6bd0',10:'#0b9d58',11:'#e0443e'}; // Farbnummern aus Google Kalender
-const LOAD = ['Einfach','Etwas schwerer','Schwer','Sehr schwer'];
+const LOAD = ['Easy','Moderate','Busy','Packed'];
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); // Titel und Texte können von Fremden kommen
 const month0 = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); };
 const mkey = d => ds(d).slice(0,7);
 const wday = s => pd(s).toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'short'});
 const clock = d => d.toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});
-let M = month0(), picked = null, K = {}, kalErr = false;
+let M = month0(), picked = null, K = {}, R = {}, kalErr = false;
 
 function parseKal(list) {
   // Ganztägige Termine beginnen um Mitternacht Schweizer Zeit, auch wenn das iPhone im Ausland ist
@@ -462,10 +470,11 @@ async function loadKal(m) {
   try { // eine Woche Reserve, damit "nächste 5 Tage" über das Monatsende reicht
     const raw = await (await fetch(`${API}?token=${encodeURIComponent(tok)}&action=kalender&von=${ds(addD(monday(m),-1))}&bis=${ds(addD(m,45))}`)).text(), list = JSON.parse(raw);
     if (!Array.isArray(list)) throw 0;
-    kalErr = false; if (now) localStorage.setItem('kal', k+raw);
+    if (R[k] === raw+today0() && !kalErr) return; // nichts Neues: nicht neu zeichnen
+    R[k] = raw+today0(); kalErr = false; if (now) localStorage.setItem('kal', k+raw);
     K[k] = parseKal(list);
   } catch (e) { kalErr = true; }
-  drawKal();
+  settle(drawKal);
 }
 function drawKal() {
   if ($('woche')) $('woche').innerHTML = weekHtml();
@@ -547,7 +556,7 @@ function renderTraining() {
   <div class="card list">${gym('Chest & Back','Chest, Back, Forearm')}${gym('Arms','Shoulders, Tricep, Bicep')}${gym('Upper Body','Übungen selbst wählen')}
     <button class="item ${leg ? 'on' : ''}" onclick="legDay(this)">${icon('leg')}<div>Leg Day<div class="mu">${leg ? 'Heute eingetragen' : 'Quads, Hamstrings, Glutes'}</div></div>${leg ? `<span class="check">${icon('ok')}</span>` : icon('next')}</button></div>
   <div class="sec">Abhaken</div>
-  <div class="card list">${tick('box','Boxtraining','box',did('box'))}${tick('joggen','Joggen','run',did('joggen'))}</div>
+  <div class="card list">${tick('box','Boxtraining','box',did('box'))}${tick('joggen','Joggen','run',did('joggen'))}${tick('calisthenics','Calisthenics','bar',did('calisthenics'))}</div>
   <div class="card" style="margin-top:22px">
     <div class="head"><div><h2>Körpergewicht</h2><div class="mu" id="gd">${last ? day(last.datum) : 'einmal pro Monat'}</div></div><div class="num" id="gv">${last ? fmt(last.kg)+' kg' : ''}</div></div>
     ${gw.length > 1 ? curve(gw.map(g => [g.datum,g.kg]),'w') : ''}
@@ -633,7 +642,7 @@ async function finishGym(b) {
 mark(0); load(); if (tok) loadKal(M);
 if (S && tok) go('training'); // mitten im Training: direkt weiter
 document.addEventListener('visibilitychange', () => { // beim Öffnen immer neu laden
-  if (document.hidden || !tok) return;
+  if (document.hidden || !tok || Date.now() < busy) return;
   const f = document.querySelector('.flame');
   if (f) { f.classList.remove('ignite'); void f.offsetWidth; f.classList.add('ignite'); }
   load(); loadKal(M); if (mkey(M) !== mkey(month0())) loadKal(month0());
