@@ -460,7 +460,8 @@ let M = month0(), picked = null, K = {}, R = {}, kalErr = false;
 function parseKal(list) {
   // Ganztägige Termine beginnen um Mitternacht Schweizer Zeit, auch wenn das iPhone im Ausland ist
   const d = (t,all) => all ? new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}) : ds(new Date(t));
-  return list.map(x => {
+  // Feiertage (Heiligabend, Ostern ...) sind im Kalender ganztägig in Farbe 7 eingetragen: nicht anzeigen
+  return list.filter(x => !(x.ganztags && x.farbe == 7)).map(x => {
     const from = new Date(x.start), to = new Date(x.ende), all = x.ganztags, col = EVCOL[x.farbe] || x.farbe;
     const text = new DOMParser().parseFromString(String(x.beschreibung || '').replace(/<br\s*\/?>|<\/p>/gi,'\n'),'text/html').body.textContent.trim();
     const mail = (text.match(/https:\/\/mail\.google\.com\/\S+/) || [])[0];
