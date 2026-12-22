@@ -16,7 +16,7 @@ ti('Coiffeur',0,'17:30','18:15','5');ti('Zahnarzt Kontrolle',1,'09:30','10:15','
 ti('Gottesdienst',2,'17:00','18:30','9','https://mail.google.com/mail/u/0/#inbox/demo');ti('Familienessen',3,'18:00','22:00','6');ti('IDPA Besprechung',8,'10:00','11:00','7');ti('Silvester',9,'20:00','23:30','6');
 ti('Schulanfang',13,'07:45','12:00','9');ti('Probeessen',-6,'18:30','21:00','2');ti('Prüfung Mathe',-7,'08:00','09:30','11');ti('Infoabend',-12,'19:00','20:30','7');ti('Kleider kaufen',-12,'14:00','16:00','5');
 localStorage.clear();localStorage.setItem('tok','demo');
-window.fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,350));if(!o&&u.includes('kalender'))return new Response(JSON.stringify(kal));if(o){const b=JSON.parse(o.body);if(b.action=='delEvent'){kal.splice(kal.findIndex(e=>e.id==b.id),1);return new Response('{"ok":1}')}if(b.action=='del')b.rows.forEach(r=>{const i=db[b.tab].map(String).lastIndexOf(String(r));if(i>=0)db[b.tab].splice(i,1)});else db[b.tab].push(...b.rows.map(r=>r.map(String)));return new Response('{"ok":1}')}return new Response(JSON.stringify(db))};
+window.fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,350));if(!o&&u.includes('kalender'))return new Response(JSON.stringify(kal));if(o){const b=JSON.parse(o.body);if(b.action=='mail'){window.mails=(window.mails||0)+1;return new Response('{"ok":1,"gestartet":1}')}if(b.action=='delEvent'){kal.splice(kal.findIndex(e=>e.id==b.id),1);return new Response('{"ok":1}')}if(b.action=='del')b.rows.forEach(r=>{const i=db[b.tab].map(String).lastIndexOf(String(r));if(i>=0)db[b.tab].splice(i,1)});else db[b.tab].push(...b.rows.map(r=>r.map(String)));return new Response('{"ok":1}')}return new Response(JSON.stringify(db))};
 }</script>
 <script>"""
 html = (root/'index.html').read_text()

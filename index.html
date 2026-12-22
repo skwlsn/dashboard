@@ -284,6 +284,11 @@ async function send(action, data) {
   // text/plain vermeidet den CORS-Preflight, den Apps Script nicht beantwortet
   const r = await (await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({token:tok, action, tab:data.tab, rows:data.rows, id:data.id})})).json();
   if (!r.ok) throw new Error(r.fehler);
+  return r;
+}
+async function checkMail() { // Claude liest neue Mails im Hintergrund, gefundene Termine erscheinen kurz danach
+  try { if ((await send('mail', {})).gestartet) [45, 120].forEach(s => setTimeout(() => loadKal(M), s*1000)); }
+  catch (e) { if (e.message === 'mail') toast('Mail-Prüfung konnte nicht starten.'); }
 }
 async function save(btn, parts, msg, after, undone) {
   btn.disabled = true;
@@ -638,13 +643,13 @@ async function finishGym(b) {
     () => { old.parts = null; S = old; inSession = true; keep(); go('training'); });
 }
 
-mark(0); load(); if (tok) loadKal(M);
+mark(0); load(); if (tok) { loadKal(M); checkMail(); }
 if (S && tok) go('training'); // mitten im Training: direkt weiter
 document.addEventListener('visibilitychange', () => { // beim Öffnen immer neu laden
   if (document.hidden || !tok || Date.now() < busy) return;
   const f = document.querySelector('.flame');
   if (f) { f.classList.remove('ignite'); void f.offsetWidth; f.classList.add('ignite'); }
-  load(); loadKal(M); if (mkey(M) !== mkey(month0())) loadKal(month0());
+  load(); loadKal(M); checkMail(); if (mkey(M) !== mkey(month0())) loadKal(month0());
 });
 </script>
 </body>

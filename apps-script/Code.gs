@@ -33,7 +33,27 @@ function doGet(e) {
   return out({ fehler: 'action' });
 }
 
-// POST (Content-Type text/plain, JSON-Body): {token, action:'add'|'del', tab, rows:[[...],...]}  |  {token, action:'delEvent', id}
+// Startet die Mail-Prüfung bei Claude, höchstens alle 15 Minuten. Schlüssel als Skripteigenschaft MAIL_TOKEN.
+function mail() {
+  const p = PropertiesService.getScriptProperties(), key = p.getProperty('MAIL_TOKEN');
+  const last = p.getProperty('MAIL_LAST') || '0', now = Math.floor(Date.now() / 1000);
+  if (!key || now - last < 900) return { ok: 1 };
+  p.setProperty('MAIL_LAST', String(now)); // vor dem Start, damit zweimal Öffnen nicht zweimal prüft
+  let code = 0;
+  try {
+    code = UrlFetchApp.fetch('https://api.anthropic.com/v1/claude_code/routines/trig_01MdnXSvrC9dMScXpsaksXU8/fire', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + key, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01' },
+      payload: JSON.stringify({ text: 'seit=' + last }),
+    }).getResponseCode();
+  } catch (e) { console.error(e); }
+  if (code === 200) return { ok: 1, gestartet: 1 };
+  console.error('Mail-Prüfung: HTTP ' + code);
+  p.setProperty('MAIL_LAST', last);
+  return { fehler: 'mail' };
+}
+
+// POST (Content-Type text/plain, JSON-Body): {token, action:'add'|'del', tab, rows:[[...],...]}  |  {token, action:'delEvent', id}  |  {token, action:'mail'}
 // Spalten als Text speichern, sonst macht Sheets aus "2026-12-21" ein Datum.
 function doPost(e) {
   const b = JSON.parse(e.postData.contents);
@@ -51,6 +71,7 @@ function doPost(e) {
     });
     return out({ ok: 1 });
   }
+  if (b.action === 'mail') return out(mail());
   if (b.action === 'delEvent') { CalendarApp.getEventById(b.id).deleteEvent(); return out({ ok: 1 }); }
   return out({ fehler: 'action' });
 }
