@@ -20,7 +20,6 @@
   html{background:var(--bg);-webkit-text-size-adjust:100%}
   body{margin:0;color:var(--tx);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   .sky{position:fixed;inset:-16px;z-index:-1;background:linear-gradient(rgba(8,12,20,.3),rgba(8,12,20,.42)),url(foto.jpg) 50% 50%/cover;filter:blur(2.5px)}
-  .fade{position:fixed;inset:0 0 auto;height:var(--top);z-index:5;background:rgba(30,38,56,.45);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;touch-action:manipulation}
   h1,h2,p{margin:0}
   h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
@@ -179,7 +178,7 @@
 </style>
 </head>
 <body>
-<div class="sky"></div><div class="fade"></div>
+<div class="sky"></div>
 <main id="home" class="view"></main>
 <main id="kalender" class="view" hidden></main>
 <main id="training" class="view" hidden></main>
@@ -644,6 +643,8 @@ async function finishGym(b) {
     () => { old.parts = null; S = old; inSession = true; keep(); go('training'); });
 }
 
+// iOS macht den Bildschirm bei kurzen Seiten um die Uhrzeitleiste zu klein, unten bleibt ein Streifen: Seite immer etwas höher als der Bildschirm
+if (navigator.standalone) document.body.style.minHeight = screen.height+1+'px';
 mark(0); load(); if (tok) { loadKal(M); checkMail(); }
 if (S && tok) go('training'); // mitten im Training: direkt weiter
 document.addEventListener('visibilitychange', () => { // beim Öffnen immer neu laden
