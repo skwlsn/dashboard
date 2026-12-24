@@ -150,6 +150,14 @@
   dialog h2{font-size:19px}dialog .mu{margin-top:6px}dialog .desc{max-height:38vh;margin-top:14px;overflow:auto;text-align:left;white-space:pre-line;overflow-wrap:anywhere;font-size:15px}
   dialog a{display:block;margin-top:16px;color:var(--warm);font-weight:600}
 
+  /* Startbildschirm */
+  #start{position:fixed;z-index:8;inset:0;width:100%;display:grid;place-content:center;justify-items:center;gap:34px;text-align:center;touch-action:none;background:linear-gradient(rgba(6,9,16,.74),rgba(6,9,16,.88)),url(foto.jpg) 50% 50%/cover var(--bg);transition:opacity .5s}
+  #start.go{opacity:0;pointer-events:none}
+  #start .flame{width:140px;height:140px}#start .flame svg{width:130px;height:130px}
+  #start:not(.lit) .flame{filter:grayscale(1) brightness(.42)}#start:not(.lit) .flame:before{display:none}#start:not(.lit) .flame path{animation:none}
+  #start span{color:var(--mu);font-size:15px;transition:opacity .2s;animation:breathe 1.8s ease-in-out infinite alternate}#start.lit span{animation:none;opacity:0}
+  @keyframes breathe{from{opacity:.45}}
+
   /* Laden */
   .sk{position:relative;overflow:hidden;height:16px;border-radius:10px;background:rgba(200,215,240,.11)}
   .sk:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(225,235,252,.2),transparent);transform:translateX(-100%);animation:sweep 1.5s ease-in-out infinite}
@@ -223,6 +231,8 @@ const ICONS = {
   ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', next:'<path d="M9 5l7 7-7 7"/>', back:'<path d="M15 5l-7 7 7 7"/>'
 };
 
+const FLAME = `<div class="flame"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff6a2b"/><stop offset="1" stop-color="#ffc04d"/></linearGradient></defs><path class="f1" fill="url(#fl)" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/><g transform="translate(5.1 9.3) scale(.575)"><path class="f2" fill="#ffb03a" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></g><path class="f3" fill="#fff0b8" d="M12 15.6c1.5 1.4 2.3 2.4 2.3 3.6a2.3 2.3 0 0 1-4.6 0c0-1.2.9-2 2.3-3.6z"/></svg>${[[-22,0],[14,.08],[-8,.16],[24,.2],[3,.28]].map(([x,d]) => `<i style="--x:${x}px;--d:${d}s"></i>`).join('')}</div>`;
+
 // ---------- Hilfen ----------
 const $ = id => document.getElementById(id);
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -294,7 +304,17 @@ const SFX = {
 };
 const play = n => { if (AC?.state === 'running') SFX[n](); };
 function ignite() { const f = !$('home').hidden && document.querySelector('.flame'); if (f) { f.classList.remove('ignite'); void f.offsetWidth; f.classList.add('ignite'); } }
-const greet = () => { if (hello && AC.state === 'running' && !document.hidden) { hello = false; ignite(); play('hello'); } };
+const greet = () => { if (hello && AC.state === 'running' && !document.hidden) { hello = false; $('start') ? light() : ignite(); play('hello'); } };
+function light() { // Flamme zündet zusammen mit dem Ton, danach erscheint das Dashboard
+  const el = $('start'); if (!el || el.classList.contains('lit')) return;
+  el.classList.add('lit'); el.querySelector('.flame').classList.add('ignite');
+  setTimeout(() => {
+    el.classList.add('go'); setTimeout(() => el.remove(), 500);
+    const v = NAV.map(n => $(n[0])).find(x => !x.hidden);
+    if (v.id !== 'home') enter(v);
+    else if (v.dataset.seen) { v.classList.remove('intro'); void v.offsetWidth; v.classList.add('intro'); busy = Date.now()+1800; }
+  }, 1050);
+}
 function wake() {
   if (!AC) {
     if (!window.AudioContext) return;
@@ -304,7 +324,7 @@ function wake() {
   AC.resume().then(greet, () => {});
 }
 for (const t of ['touchend','click']) document.addEventListener(t, wake, {capture:true, passive:true});
-document.addEventListener('click', e => { if (e.target.tagName !== 'INPUT' && e.target.closest('button,a,label')) play('tap'); }, true);
+document.addEventListener('click', e => { if (e.target.tagName !== 'INPUT' && e.target.closest('button:not(#start),a,label')) play('tap'); }, true);
 
 // ---------- Daten ----------
 let pend = 0;
@@ -464,7 +484,7 @@ function render() {
   el.innerHTML = `
   <div class="hi"><h1 style="font-size:min(44px,11vw);white-space:nowrap">Stay hydrated 💧</h1><p class="mu">${now.toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <section class="card" style="--n:1">
-    <div class="streak"><div class="flame ${first ? 'ignite' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff6a2b"/><stop offset="1" stop-color="#ffc04d"/></linearGradient></defs><path class="f1" fill="url(#fl)" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/><g transform="translate(5.1 9.3) scale(.575)"><path class="f2" fill="#ffb03a" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></g><path class="f3" fill="#fff0b8" d="M12 15.6c1.5 1.4 2.3 2.4 2.3 3.6a2.3 2.3 0 0 1-4.6 0c0-1.2.9-2 2.3-3.6z"/></svg>${[[-22,0],[14,.08],[-8,.16],[24,.2],[3,.28]].map(([x,d]) => `<i style="--x:${x}px;--d:${d}s"></i>`).join('')}</div>
+    <div class="streak">${FLAME}
       <div><div class="num">${streakDays(today)}</div><div class="mu">Tage Streak</div></div></div>
     <div class="bar ${cnt >= GOAL ? 'full' : ''}" role="img" aria-label="${cnt} von ${GOAL}"><i style="width:${Math.min(1,cnt/GOAL)*100}%"></i></div>
     <div class="mu">erreichte Trainingseinheiten</div>
@@ -717,6 +737,8 @@ async function finishGym(b) {
 
 // iOS macht den Bildschirm bei kurzen Seiten um die Uhrzeitleiste zu klein, unten bleibt ein Streifen: Seite immer etwas höher als der Bildschirm
 if (navigator.standalone) document.body.style.minHeight = screen.height+1+'px';
+// iOS erlaubt Ton erst nach einer Berührung: der Tipp hier zündet Flamme und Ton gleichzeitig. Kommt kein Ton zustande, geht es nach 0,4 s trotzdem weiter
+document.body.insertAdjacentHTML('beforeend', `<button id="start" onclick="setTimeout(light,400)" aria-label="Dashboard öffnen">${FLAME}<span>Tippen zum Anzünden</span></button>`);
 mark(0); load(); if (tok) { loadKal(M); checkMail(); }
 if (S && tok) go('training'); // mitten im Training: direkt weiter
 document.addEventListener('visibilitychange', () => { // beim Öffnen immer neu laden
