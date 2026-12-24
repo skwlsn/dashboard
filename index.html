@@ -151,11 +151,22 @@
   dialog a{display:block;margin-top:16px;color:var(--warm);font-weight:600}
 
   /* Startbildschirm */
-  #start{position:fixed;z-index:8;inset:0;width:100%;display:grid;place-content:center;justify-items:center;gap:34px;text-align:center;touch-action:none;background:linear-gradient(rgba(6,9,16,.74),rgba(6,9,16,.88)),url(foto.jpg) 50% 50%/cover var(--bg);transition:opacity .5s}
-  #start.go{opacity:0;pointer-events:none}
-  #start .flame{width:140px;height:140px}#start .flame svg{width:130px;height:130px}
-  #start:not(.lit) .flame{filter:grayscale(1) brightness(.42)}#start:not(.lit) .flame:before{display:none}#start:not(.lit) .flame path{animation:none}
-  #start span{color:var(--mu);font-size:15px;transition:opacity .2s;animation:breathe 1.8s ease-in-out infinite alternate}#start.lit span{animation:none;opacity:0}
+  #start{position:fixed;z-index:8;inset:0;width:100%;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:34px;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #start u{position:absolute;pointer-events:none}
+  #start .dark{inset:0;background:linear-gradient(rgba(6,9,16,.74),rgba(6,9,16,.88)),url(foto.jpg) 50% 50%/cover var(--bg);will-change:opacity}
+  #start .tip{left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,225,170,.8),rgba(255,140,60,.3) 35%,transparent);opacity:0;transition:opacity .2s;will-change:transform,opacity}
+  #start .wave{inset:0;margin:auto;width:140px;height:140px;border-radius:50%;background:radial-gradient(closest-side,transparent 40%,rgba(255,170,90,.55) 78%,transparent);opacity:0;will-change:transform,opacity}
+  #start .p{will-change:transform,opacity;left:50%;top:64%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffc36b;opacity:0}
+  #start .pos{position:relative;width:140px;height:140px;will-change:transform}
+  #start .lean{display:block;transform-origin:50% 90%;transition:transform .35s var(--ease)}
+  #start .flame,#start .cold{width:140px;height:140px}#start .flame svg,#start .cold svg{width:130px;height:130px}
+  #start .flame i{display:none}
+  #start .cold{position:absolute;inset:0;display:grid;place-items:center;filter:grayscale(1) brightness(.42);transition:opacity .15s}
+  #start .flame{opacity:0;will-change:opacity}#start.lit .flame{opacity:1}#start.lit .cold{opacity:0}
+  #start.lit .flame svg{animation:ignite .9s var(--ease) backwards}
+  #start.lit .flame:before{animation:burst 1s ease-out backwards,glow 1.7s 1s ease-in-out infinite alternate}
+  #start span{position:relative;color:var(--mu);font-size:15px;transition:opacity .2s;animation:breathe 1.8s ease-in-out infinite alternate}#start.lit span{animation:none;opacity:0}
+  body.fly #home .flame{visibility:hidden}
   @keyframes breathe{from{opacity:.45}}
 
   /* Laden */
@@ -305,15 +316,46 @@ const SFX = {
 const play = n => { if (AC?.state === 'running') SFX[n](); };
 function ignite() { const f = !$('home').hidden && document.querySelector('.flame'); if (f) { f.classList.remove('ignite'); void f.offsetWidth; f.classList.add('ignite'); } }
 const greet = () => { if (hello && AC.state === 'running' && !document.hidden) { hello = false; $('start') ? light() : ignite(); play('hello'); } };
-function light() { // Flamme zündet zusammen mit dem Ton, danach erscheint das Dashboard
-  const el = $('start'); if (!el || el.classList.contains('lit')) return;
-  el.classList.add('lit'); el.querySelector('.flame').classList.add('ignite');
-  setTimeout(() => {
-    el.classList.add('go'); setTimeout(() => el.remove(), 500);
-    const v = NAV.map(n => $(n[0])).find(x => !x.hidden);
-    if (v.id !== 'home') enter(v);
-    else if (v.dataset.seen) { v.classList.remove('intro'); void v.offsetWidth; v.classList.add('intro'); busy = Date.now()+1800; }
-  }, 1050);
+// Startbildschirm: Glut folgt dem Finger, die Flamme neigt sich hin. Beim Loslassen springt der Funke über (Zündholz-Ton), die Flamme zündet und fliegt an ihren Platz im Dashboard
+let fx, fy;
+function touchStart(e) {
+  const el = $('start'), q = el.querySelector('.pos').getBoundingClientRect(), cx = q.left+70;
+  if (el.dataset.on) return;
+  const down = e.type === 'pointerdown' || (e.type === 'pointermove' && e.buttons > 0);
+  if (down) { fx = e.clientX; fy = e.clientY; el.querySelector('.tip').style.transform = `translate(${fx}px,${fy}px)`; }
+  if (e.type !== 'pointerup') el.querySelector('.tip').style.opacity = down ? 1 : 0;
+  else setTimeout(() => { // Wischen oder langes Drücken: iOS erlaubt dann keinen Ton, die Glut verglimmt
+    if (!el.dataset.tap) { el.querySelector('.tip').style.opacity = 0; el.querySelector('span').textContent = 'Kurz antippen zum Anzünden'; }
+  }, 450);
+  const k = Math.max(-1, Math.min(1, (fx-cx)/160));
+  el.querySelector('.lean').style.transform = down ? `rotate(${k*9}deg) skewX(${-k*7}deg) scale(.95)` : '';
+}
+function light() {
+  const el = $('start'); if (!el || el.dataset.on) return;
+  el.dataset.on = 1;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, f = s => el.querySelector(s);
+  const run = (x, frames, duration, easing = 'ease-out', delay = 0) => { if (!calm) x.animate(frames, {duration, easing, delay, fill:'forwards'}); };
+  const q = f('.pos').getBoundingClientRect(), cx = q.left+70, cy = q.top+70, x = fx ?? cx, y = fy ?? cy+200;
+  f('.lean').style.transform = '';
+  run(f('.tip'), [{opacity:1, transform:`translate(${x}px,${y}px) scale(.6)`},{opacity:1, transform:`translate(${cx}px,${cy+30}px) scale(.3)`}], 170, 'ease-in');
+  setTimeout(() => { // gezündet
+    el.classList.add('lit'); f('.wave').style.top = cy*2-innerHeight+'px'; run(f('.tip'), [{opacity:1},{opacity:0}], 150);
+    run(f('.wave'), [{opacity:1, transform:'scale(.4)'},{opacity:0, transform:'scale(9)'}], 1000, 'cubic-bezier(.2,.7,.3,1)');
+    for (const p of el.querySelectorAll('.p')) {
+      const a = -Math.PI*(.08+.84*Math.random()), r = 80+Math.random()*130, dx = Math.cos(a)*r, dy = Math.sin(a)*r;
+      run(p, [{opacity:1, transform:'none', easing:'cubic-bezier(.1,.7,.4,1)'},{opacity:1, transform:`translate(${dx}px,${dy}px) scale(.8)`, offset:.55, easing:'ease-in'},{opacity:0, transform:`translate(${dx*1.2}px,${dy+70}px) scale(.2)`}], 700+Math.random()*500);
+    }
+  }, calm ? 0 : 170);
+  setTimeout(() => { // Dashboard auf, Flamme fliegt an ihren Platz
+    const v = NAV.map(n => $(n[0])).find(x => !x.hidden), home = v.id === 'home' && v.dataset.seen;
+    if (home) v.classList.remove('intro');
+    const to = home && v.querySelector('.flame').getBoundingClientRect(); // messen, bevor der Auftritt die Karten verschiebt
+    if (home) { void v.offsetWidth; v.classList.add('intro'); busy = Date.now()+1800; } else if (v.id !== 'home') enter(v);
+    run(f('.dark'), [{opacity:1},{opacity:0}], 600);
+    if (to) { document.body.classList.add('fly'); run(f('.pos'), [{transform:'none'},{transform:`translate(${to.left+to.width/2-cx}px,${to.top+to.height/2-cy}px) scale(${66/130})`}], 700, 'cubic-bezier(.5,0,.15,1)'); }
+    else run(f('.pos'), [{opacity:1, transform:'none'},{opacity:0, transform:'scale(1.5)'}], 500);
+    setTimeout(() => { document.body.classList.remove('fly'); run(el, [{opacity:1},{opacity:0}], 150); el.style.pointerEvents = 'none'; setTimeout(() => el.remove(), 150); }, calm ? 0 : 720);
+  }, 800);
 }
 function wake() {
   if (!AC) {
@@ -323,7 +365,7 @@ function wake() {
   }
   AC.resume().then(greet, () => {});
 }
-for (const t of ['touchend','click']) document.addEventListener(t, wake, {capture:true, passive:true});
+for (const t of ['pointerdown','touchend','click']) document.addEventListener(t, wake, {capture:true, passive:true});
 document.addEventListener('click', e => { if (e.target.tagName !== 'INPUT' && e.target.closest('button:not(#start),a,label')) play('tap'); }, true);
 
 // ---------- Daten ----------
@@ -737,8 +779,9 @@ async function finishGym(b) {
 
 // iOS macht den Bildschirm bei kurzen Seiten um die Uhrzeitleiste zu klein, unten bleibt ein Streifen: Seite immer etwas höher als der Bildschirm
 if (navigator.standalone) document.body.style.minHeight = screen.height+1+'px';
-// iOS erlaubt Ton erst nach einer Berührung: der Tipp hier zündet Flamme und Ton gleichzeitig. Kommt kein Ton zustande, geht es nach 0,4 s trotzdem weiter
-document.body.insertAdjacentHTML('beforeend', `<button id="start" onclick="setTimeout(light,400)" aria-label="Dashboard öffnen">${FLAME}<span>Tippen zum Anzünden</span></button>`);
+// iOS erlaubt Ton erst nach einer Berührung: der Tipp hier zündet Flamme und Ton gleichzeitig. Kommt kein Ton zustande, geht es nach 1 s trotzdem weiter
+document.body.insertAdjacentHTML('beforeend', `<button id="start" onclick="this.dataset.tap=1;setTimeout(light,1000)" aria-label="Dashboard öffnen"><u class="dark"></u><u class="wave"></u><div class="pos">${'<u class="p"></u>'.repeat(16)}<div class="lean"><div class="cold">${FLAME.match(/<svg.*<\/svg>/)[0]}</div>${FLAME}</div></div><span>Tippen zum Anzünden</span><u class="tip"></u></button>`);
+for (const t of ['pointerdown','pointermove','pointerup','pointercancel']) $('start').addEventListener(t, touchStart);
 mark(0); load(); if (tok) { loadKal(M); checkMail(); }
 if (S && tok) go('training'); // mitten im Training: direkt weiter
 document.addEventListener('visibilitychange', () => { // beim Öffnen immer neu laden
