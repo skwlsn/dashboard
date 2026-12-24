@@ -105,7 +105,7 @@
   .field:focus{border-color:var(--ac)}.field::placeholder{color:#a9b5cb;font-weight:400}
   .btn{height:52px;padding:0 22px;border-radius:26px;background:linear-gradient(#ffd0ad,#f0a07c);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 24px rgba(240,150,110,.22);color:#2a140a;font-weight:700;text-align:center}
   .btn.soft{background:rgba(170,198,255,.14);box-shadow:var(--shine);color:var(--tx)}
-  .btn.wide{width:100%}.btn:disabled{opacity:.5}
+  .btn.wide{width:100%}
   .inline{display:flex;gap:10px}.inline .btn{height:46px;border-radius:23px}.inline.two .btn{flex:1}.inline.stack{flex-direction:column-reverse}.inline.stack .btn{flex:none}
   .back{position:sticky;z-index:4;top:calc(var(--top) + 10px);display:inline-flex;align-items:center;gap:4px;margin:-6px 0 16px;height:44px;padding:0 18px 0 11px;border-radius:22px;background:var(--float);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);box-shadow:var(--shine),0 8px 24px rgba(0,4,20,.35);font-weight:600}
   .set{display:grid;grid-template-columns:22px 1fr 1fr;gap:10px;align-items:center;margin-top:10px;color:var(--mu)}
@@ -150,6 +150,19 @@
   dialog h2{font-size:19px}dialog .mu{margin-top:6px}dialog .desc{max-height:38vh;margin-top:14px;overflow:auto;text-align:left;white-space:pre-line;overflow-wrap:anywhere;font-size:15px}
   dialog a{display:block;margin-top:16px;color:var(--warm);font-weight:600}
 
+  /* Laden */
+  .sk{position:relative;overflow:hidden;height:16px;border-radius:10px;background:rgba(200,215,240,.11)}
+  .sk:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(225,235,252,.2),transparent);transform:translateX(-100%);animation:sweep 1.5s ease-in-out infinite}
+  .sk+.sk{margin-top:12px}
+  #home>.hi p:after,#kalender .bar2 .mu:after,.btn:disabled:after,.item:disabled .check:after{content:"";border-radius:50%;border:2px solid rgba(195,211,236,.25);border-top-color:var(--ac2)}
+  #home>.hi p:after,#kalender .bar2 .mu:after{display:inline-block;width:13px;height:13px;margin-left:8px;vertical-align:-2px;opacity:0;transition:opacity .3s}
+  body.lade #home>.hi p:after,body.lade #kalender .bar2 .mu:after{opacity:1;transition-delay:.25s;animation:spin .8s linear infinite}
+  .btn:disabled{position:relative;opacity:1;color:transparent}
+  .btn:disabled:after{position:absolute;inset:0;width:20px;height:20px;margin:auto;border-color:rgba(42,20,10,.25);border-top-color:#2a140a;animation:spin .8s linear infinite}
+  .item:disabled .check{position:relative}.item:disabled .check:after{position:absolute;inset:-7px;animation:spin .8s linear infinite}
+  @keyframes sweep{60%,to{transform:translateX(100%)}}
+  @keyframes spin{to{transform:rotate(1turn)}}
+
   /* Auftritt nur beim ersten Anzeigen */
   .intro .card,.intro .hi{animation:in .55s var(--ease) both;animation-delay:calc(var(--n,0)*60ms)}
   .intro .bar i{animation:gx .9s .3s var(--ease) backwards}
@@ -174,7 +187,7 @@
   @keyframes burst{0%{opacity:0;transform:scale(.2)}30%{opacity:1;transform:scale(1.75)}100%{opacity:.55;transform:scale(.94)}}
   @keyframes spark{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),-62px) scale(.3)}}
   @keyframes glow{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
-  @media (prefers-reduced-motion:reduce){*,:before{animation:none!important;transition:none!important}}
+  @media (prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -241,7 +254,66 @@ function ask(text, yes, cls = '') {
   return new Promise(ok => d.onclose = () => ok(d.returnValue === 'ja'));
 }
 
+// ---------- Töne ----------
+// Alles wird im Browser erzeugt, keine Tondateien. iOS erlaubt Ton erst nach der ersten Berührung: bis dahin wartet die Begrüssung (hello)
+let AC, out, hello = true;
+function audio(ctx) {
+  AC = ctx; out = AC.createGain(); out.gain.value = 1.8; out.connect(AC.destination);
+  const n = AC.sampleRate*1.8, room = AC.createBuffer(2, n, AC.sampleRate), rev = AC.createConvolver(), wet = AC.createGain();
+  for (const c of [0,1]) { const b = room.getChannelData(c); for (let i = 0; i < n; i++) b[i] = (Math.random()*2-1)*(1-i/n)**3; }
+  rev.buffer = room; wet.gain.value = .35; out.connect(rev).connect(wet).connect(AC.destination);
+}
+function tone(f, at, v, d, a = .006, to = f) {
+  const t = AC.currentTime+at, o = AC.createOscillator(), g = AC.createGain();
+  o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t+a+d);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t+a); g.gain.exponentialRampToValueAtTime(.0001, t+a+d);
+  o.connect(g).connect(out); o.start(t); o.stop(t+a+d);
+}
+function hiss(type, q, at, steps) { // gefiltertes Rauschen, steps: [Sekunde, Frequenz, Lautstärke]
+  const t = AC.currentTime+at, len = steps[steps.length-1][0], buf = AC.createBuffer(1, Math.ceil(len*AC.sampleRate), AC.sampleRate), b = buf.getChannelData(0);
+  for (let i = 0; i < b.length; i++) b[i] = Math.random()*2-1;
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = buf; f.type = type; f.Q.value = q; g.gain.setValueAtTime(0, t);
+  steps.forEach(([x,hz,v],i) => { i ? f.frequency.exponentialRampToValueAtTime(hz, t+x) : f.frequency.setValueAtTime(hz, t); g.gain.linearRampToValueAtTime(v, t+x); });
+  s.connect(f).connect(g).connect(out); s.start(t);
+}
+const SFX = {
+  tap: () => tone(620, 0, .09, .07, .004, 430),
+  ok: () => { tone(659, 0, .11, .3); tone(988, .09, .11, .5); },
+  off: () => { tone(587, 0, .1, .2); tone(440, .08, .1, .3); },
+  err: () => { tone(330, 0, .13, .2); tone(294, .13, .13, .35); },
+  hello: () => {
+    // Zündholz anreissen, Flamme faucht auf, knistert nach
+    hiss('highpass', .7, 0, [[0,2500,0],[.03,3500,.1],[.16,5000,.05],[.24,6000,0]]);
+    hiss('bandpass', .8, .16, [[0,250,0],[.14,1300,.55],[.4,700,.28],[1.5,320,0]]);
+    hiss('lowpass', .5, .16, [[0,200,0],[.18,480,.4],[1.6,160,0]]);
+    for (let i = 0; i < 14; i++) hiss('bandpass', 3, .45+Math.random()*1.5, [[0,1800+Math.random()*2500,0],[.002,2500,.1+Math.random()*.2],[.02,1500,0]]);
+    // Begrüssung: warmer Akkord, der sich nach oben öffnet
+    [[392,0],[587.3,.13],[784,.26],[987.8,.42]].forEach(([f,t]) => { tone(f, .6+t, .1, 1.7, .03); tone(f*2, .6+t, .022, .9, .02); });
+  }
+};
+const play = n => { if (AC?.state === 'running') SFX[n](); };
+function ignite() { const f = !$('home').hidden && document.querySelector('.flame'); if (f) { f.classList.remove('ignite'); void f.offsetWidth; f.classList.add('ignite'); } }
+const greet = () => { if (hello && AC.state === 'running' && !document.hidden) { hello = false; ignite(); play('hello'); } };
+function wake() {
+  if (!AC) {
+    if (!window.AudioContext) return;
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // Musik läuft weiter, Stummschalter gilt
+    audio(new AudioContext());
+  }
+  AC.resume().then(greet, () => {});
+}
+for (const t of ['touchend','click']) document.addEventListener(t, wake, {capture:true, passive:true});
+document.addEventListener('click', e => { if (e.target.tagName !== 'INPUT' && e.target.closest('button,a,label')) play('tap'); }, true);
+
 // ---------- Daten ----------
+let pend = 0;
+async function get(q) { // body.lade zeigt den kleinen Ladekreis
+  document.body.classList.toggle('lade', ++pend > 0);
+  try { return await (await fetch(`${API}?token=${encodeURIComponent(tok)}&${q}`)).text(); }
+  finally { document.body.classList.toggle('lade', --pend > 0); }
+}
+const skel = (...w) => `<div role="status" aria-label="Wird geladen">${w.map(x => `<div class="sk" style="width:${x}%"></div>`).join('')}</div>`;
 let D = {saetze:[],einheiten:[],koerpergewicht:[]}, shown = '';
 let tok = localStorage.getItem('tok');
 let S = JSON.parse(localStorage.getItem('session') || 'null'); // laufendes Training übersteht das Schliessen der App
@@ -263,9 +335,9 @@ async function load() {
   if (!tok) return askToken();
   const old = localStorage.getItem('cache');
   if (old) use(old); // sofort letzter Stand, frische Daten folgen
-  else $('home').innerHTML = '<div class="hi"><h1>Einen Moment</h1><p class="mu">Daten werden geladen</p></div>';
+  else $('home').innerHTML = `<div class="hi"><h1>Einen Moment</h1><p class="mu">Daten werden geladen</p></div>${[[35,100,60],[50,100,100,70],[45,100,80]].map(w => `<section class="card">${skel(...w)}</section>`).join('')}`;
   try {
-    const raw = await (await fetch(`${API}?token=${encodeURIComponent(tok)}&action=daten`)).text(), r = JSON.parse(raw);
+    const raw = await get('action=daten'), r = JSON.parse(raw);
     if (r.fehler) { localStorage.removeItem('tok'); tok = null; return askToken('Passwort stimmt nicht.'); }
     localStorage.setItem('cache', raw); use(raw);
   } catch (e) {
@@ -296,11 +368,11 @@ async function save(btn, parts, msg, after, undone) {
     after?.();
     const undo = async () => {
       toast('Wird rückgängig gemacht');
-      try { for (const p of parts) await send('del', p); undone?.(); toast('Rückgängig gemacht'); await load(); }
-      catch (e) { toast('Hat nicht geklappt.', undo); }
+      try { for (const p of parts) await send('del', p); undone?.(); play('off'); toast('Rückgängig gemacht'); await load(); }
+      catch (e) { play('err'); toast('Hat nicht geklappt.', undo); }
     };
-    toast(msg, undo); await load(); return true;
-  } catch (e) { toast('Nicht gespeichert. Versuch es nochmal.'); }
+    play('ok'); toast(msg, undo); await load(); return true;
+  } catch (e) { play('err'); toast('Nicht gespeichert. Versuch es nochmal.'); }
   finally { btn.disabled = false; }
 }
 
@@ -472,7 +544,7 @@ async function loadKal(m) {
   const k = mkey(m), now = k === mkey(month0()), old = localStorage.getItem('kal');
   if (now && !K[k] && old?.startsWith(k)) { K[k] = parseKal(JSON.parse(old.slice(7))); drawKal(); }
   try { // eine Woche Reserve, damit "nächste 5 Tage" über das Monatsende reicht
-    const raw = await (await fetch(`${API}?token=${encodeURIComponent(tok)}&action=kalender&von=${ds(addD(monday(m),-1))}&bis=${ds(addD(m,45))}`)).text(), list = JSON.parse(raw);
+    const raw = await get(`action=kalender&von=${ds(addD(monday(m),-1))}&bis=${ds(addD(m,45))}`), list = JSON.parse(raw);
     if (!Array.isArray(list)) throw 0;
     if (R[k] === raw+today0() && !kalErr) return; // nichts Neues: nicht neu zeichnen
     R[k] = raw+today0(); kalErr = false; if (now) localStorage.setItem('kal', k+raw);
@@ -485,7 +557,7 @@ function drawKal() {
   if (!$('kalender').hidden) renderKal();
 }
 const onDay = (s, m = month0()) => (K[mkey(m)] || []).filter(e => e.a <= s && e.b >= s);
-const state = () => kalErr ? 'Termine konnten nicht geladen werden.' : 'Termine werden geladen';
+const state = () => kalErr ? '<p class="mu">Termine konnten nicht geladen werden.</p>' : skel(70,100,85);
 function span(e, s) { // Zeit eines Termins, bei mehrtägigen für den Tag s
   if (e.all) return e.a === e.b ? 'Ganztägig' : `bis ${day(e.b)}`;
   if (e.a === e.b) return `${clock(e.from)} bis ${clock(e.to)}`;
@@ -496,7 +568,7 @@ function weekHtml() { // ab Sonntag schon die nächste Woche
   const t = pd(today0()), mon = addD(monday(t), t.getDay() === 0 ? 7 : 0), k = mkey(month0()), list = K[k];
   const end = addD(mon,6), free = (list || []).filter(e => e.ferien && e.a <= ds(end) && e.b >= ds(mon));
   const head = `<div class="head"><div><h2>Wochenvorschau</h2><div class="mu">${day(ds(mon))} bis ${day(ds(end))}</div></div>${free.length ? `<span class="when">${esc(free[0].titel)}</span>` : ''}</div>`;
-  if (!list) return head+`<p class="mu">${state()}</p>`;
+  if (!list) return head+state();
   return head+[0,1,2,3,4,5,6].map(i => {
     const d = addD(mon,i), s = ds(d), ev = onDay(s).filter(e => !e.ferien), l = Math.min(3, ev.length);
     return `<div class="wk ${d < t ? 'past' : ''}"><div class="tile l${l} ${+d === +t ? 'now' : ''}" aria-label="${wday(s)}, ${LOAD[l]}">${WT[d.getDay()]}<b>${d.getDate()}</b></div>
@@ -517,11 +589,11 @@ function renderKal() {
   const lim = ds(addD(pd(t),5)), diff = e => Math.round((pd(e.a)-pd(t))/864e5);
   const next = (K[now] || []).filter(e => e.b >= t && e.a <= lim && (e.all || e.to > new Date())).sort((p,q) => p.a < q.a ? -1 : p.a > q.a ? 1 : q.all-p.all || p.from-q.from);
   const badge = e => { const x = diff(e); return `<span class="when ${x === 0 || x === 1 ? 'hot' : ''}">${x < 0 ? 'läuft' : x === 0 ? 'heute' : x === 1 ? 'morgen' : `in ${x} Tagen`}</span>`; };
-  const list = (a,empty) => a.length ? a : `<p class="mu" style="padding:16px 0">${empty}</p>`;
+  const list = (a,empty) => a.length ? a : `<div class="mu" style="padding:16px 0">${empty}</div>`;
   $('kalender').innerHTML = `
   <div class="hi bar2"><h1>${M.toLocaleDateString('de-CH',{month:'long'})}<div class="mu" style="font-weight:400;letter-spacing:0">${M.getFullYear()}</div></h1>
     ${k !== now ? '<button class="round txt" onclick="turn(0)">Heute</button>' : ''}<button class="round" onclick="turn(-1)" aria-label="Voriger Monat">${icon('back')}</button><button class="round" onclick="turn(1)" aria-label="Nächster Monat">${icon('next')}</button></div>
-  <section class="card" style="padding:18px 12px 10px"><div class="grid">${[1,2,3,4,5,6,0].map(d => `<small>${WT[d]}</small>`).join('')}${cells}</div>${K[k] ? '' : `<p class="mu" style="padding:6px 8px 10px">${state()}</p>`}</section>
+  <section class="card" style="padding:18px 12px 10px"><div class="grid">${[1,2,3,4,5,6,0].map(d => `<small>${WT[d]}</small>`).join('')}${cells}</div>${K[k] || !kalErr ? '' : `<div style="padding:6px 8px 10px">${state()}</div>`}</section>
   ${picked ? `<div class="sec">${pd(picked).toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'})}</div><section class="card list" id="tag">${list(onDay(picked,M).map(e => row(k,e,picked)).join(''),'Keine Termine')}</section>` : ''}
   <div class="sec">Nächste 5 Tage</div>
   <section class="card list">${list(next.map(e => row(now,e,null,badge(e))).join(''), K[now] ? 'Keine Termine' : state())}</section>`;
@@ -539,8 +611,8 @@ function openEv(k, i) {
   d.returnValue = ''; d.onclick = x => { if (x.target === d) d.close(''); };
   d.onclose = async () => {
     if (d.returnValue !== 'weg' || !await ask(`"${esc(e.titel)}" endgültig aus Google Kalender löschen?`, 'Löschen')) return;
-    try { await send('delEvent', {id:e.id}); K[k] = K[k].filter(x => x !== e); drawKal(); toast('Termin gelöscht'); }
-    catch (x) { toast('Nicht gelöscht. Versuch es nochmal.'); }
+    try { await send('delEvent', {id:e.id}); K[k] = K[k].filter(x => x !== e); drawKal(); play('off'); toast('Termin gelöscht'); }
+    catch (x) { play('err'); toast('Nicht gelöscht. Versuch es nochmal.'); }
   };
   d.showModal();
 }
@@ -577,8 +649,8 @@ async function tick(b, typ, name) { // sofort sichtbar, bei Fehler zurück; noch
   const part = {tab:'einheiten', rows:[[today0(), typ]]};
   if (b.classList.toggle('on')) { if (!await save(b, [part], `${name} eingetragen`)) b.classList.remove('on'); return; }
   b.disabled = true;
-  try { await send('del', part); toast(`${name} entfernt`); await load(); }
-  catch (e) { b.classList.add('on'); toast('Nicht entfernt. Versuch es nochmal.'); }
+  try { await send('del', part); play('off'); toast(`${name} entfernt`); await load(); }
+  catch (e) { b.classList.add('on'); play('err'); toast('Nicht entfernt. Versuch es nochmal.'); }
   finally { b.disabled = false; }
 }
 async function legDay(b) {
@@ -648,9 +720,10 @@ if (navigator.standalone) document.body.style.minHeight = screen.height+1+'px';
 mark(0); load(); if (tok) { loadKal(M); checkMail(); }
 if (S && tok) go('training'); // mitten im Training: direkt weiter
 document.addEventListener('visibilitychange', () => { // beim Öffnen immer neu laden
-  if (document.hidden || !tok || Date.now() < busy) return;
-  const f = document.querySelector('.flame');
-  if (f) { f.classList.remove('ignite'); void f.offsetWidth; f.classList.add('ignite'); }
+  if (document.hidden) { AC?.suspend(); return; }
+  hello = true; if (AC) wake();
+  if (!tok || Date.now() < busy) return;
+  ignite();
   load(); loadKal(M); checkMail(); if (mkey(M) !== mkey(month0())) loadKal(month0());
 });
 </script>
